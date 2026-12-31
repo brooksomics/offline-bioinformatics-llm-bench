@@ -10,7 +10,7 @@ COLORS = {"Muse Glimmer 1.5": "#2a78d6", "Qwen4-35B-A3B": "#eb6834"}
 # Label offsets in points and alignment, set by eye so nothing overlaps
 NUDGE = {
     "glimmer-mlx-low": (-12, -5, "right"),
-    "qwen4-35b-a3b": (-10, -32, "right"),
+    "qwen4-35b-a3b": (-12, 5, "right"),
     "qwen4-low": (-12, -5, "right"),
 }
 
