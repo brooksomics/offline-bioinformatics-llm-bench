@@ -11,7 +11,7 @@ from pathlib import Path
 from threading import Lock
 from time import monotonic
 
-from grading import grade
+from grading import check_sandbox, grade
 from tasks import CODE, QA
 
 URL = "http://localhost:1234/v1/chat/completions"
@@ -38,7 +38,7 @@ def load(name, workers):
             sys.exit(f"lms {args[0]} failed: {(out.stdout + out.stderr).strip()[-600:]}")
 
 
-def ask(name, prompt):
+def request(name, prompt):
     model, _, effort = name.partition("@")
     body = {"model": model, "messages": [{"role": "user", "content": prompt}], "max_tokens": MAX_TOKENS}
     if effort:
@@ -47,11 +47,16 @@ def ask(name, prompt):
     if name.startswith(HOSTED):
         body["model"] = model.removeprefix(HOSTED)
         url, headers["Authorization"] = HOSTED_URL, f"Bearer {os.environ['OPENROUTER_API_KEY']}"
-    req = urllib.request.Request(url, json.dumps(body).encode(), headers)
+    return urllib.request.Request(url, json.dumps(body).encode(), headers)
+
+
+def ask(name, prompt):
     start = monotonic()
-    with urllib.request.urlopen(req, timeout=1800) as resp:
+    with urllib.request.urlopen(request(name, prompt), timeout=1800) as resp:
         out = json.load(resp)
-    choice = out["choices"][0]
+    choice = (out.get("choices") or [{}])[0]
+    if choice.get("finish_reason") not in ("stop", "length"):  # an error is not a wrong answer
+        sys.exit(f"{name} did not answer; run the same command again to continue. It sent: {json.dumps(out)[:600]}")
     return {
         "text": choice["message"]["content"] or "",
         "tokens": out["usage"]["completion_tokens"],
@@ -90,6 +95,9 @@ def collect(model, args):
     RESULTS.mkdir(exist_ok=True)
     path = RESULTS / f"{model.replace('/', '_')}.jsonl"
     path.touch()
+    text = path.read_text()
+    if not text.endswith("\n"):  # a run killed mid-write leaves half a line
+        path.write_text(text[: text.rfind("\n") + 1])
     have = {k for k, r in saved(path).items() if r["finish"] != "length" or r["tokens"] >= MAX_TOKENS}
     jobs = [(t, n) for n in range(args.repeats) for t in CODE + QA if (t["prompt"], n) not in have]
 
@@ -127,6 +135,7 @@ def main(argv=None):
     ap.add_argument("--max-tokens", type=int, default=MAX_TOKENS, help="raise it to retry cut-off answers")
     args = ap.parse_args(argv)
     MAX_TOKENS = args.max_tokens
+    check_sandbox()
     done = []
     for model in args.models:
         s, failed = evaluate(model, args)

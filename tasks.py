@@ -56,17 +56,42 @@ def exons():
     return [ex, rng.choice("+-"), rng.choice([s, e - 1, e, s - 1, (s + e) // 2])]
 
 
+# Hand-written inputs for mistakes the random ones miss (tests/test_hidden_inputs.py)
+EXTRA = {
+    "cigar_to_bed": [[1, "10M5I10M"], [7, "3S4M2D4M100N4M"]],
+    "normalize_variant": [["NACGT", 3, ["C", "G"]]],
+    "bh_adjust": [[[]]],
+    "longest_orf": [["ATGTGGTAACATGGCTTAA"], ["ATGGCTTAACATGTGGTAA"]],
+    "introns": [
+        [
+            [
+                'chr1\tsrc\ttranscript\t11\t400\t.\t+\t.\torig_transcript_id "A|1"; transcript_id "T9";',
+                'chr1\tsrc\texon\t11\t100\t.\t+\t.\torig_transcript_id "A|1"; transcript_id "T9";',
+                'chr1\tsrc\texon\t301\t400\t.\t+\t.\torig_transcript_id "A|1"; transcript_id "T9";',
+                'chr1\tsrc\tCDS\t51\t100\t.\t+\t0\torig_transcript_id "A|1"; transcript_id "T9";',
+                'chr1\tsrc\tCDS\t301\t350\t.\t+\t2\torig_transcript_id "A|1"; transcript_id "T9";',
+                'chr1\tsrc\ttranscript\t501\t900\t.\t-\t.\ttranscript_id "T8";',
+                'chr1\tsrc\texon\t501\t600\t.\t-\t.\ttranscript_id "T8";',
+                'chr1\tsrc\texon\t801\t900\t.\t-\t.\ttranscript_id "T8";',
+                'chr1\tsrc\tstop_codon\t351\t353\t.\t+\t0\ttranscript_id "T9";',
+            ]
+        ]
+    ],
+    "dedup_umis": [[{"TTTTT": 1, "TTTTA": 1}], [{"AAAAA": 1, "AAAAT": 1, "CCCCC": 4}]],
+}
+
+
 def code(name, spec, cases):
     prompt = (
         f"Write a Python function for this bioinformatics task.\n\n{spec}\n\nUse only the standard "
         "library. Reply with one ```python code block containing the complete function."
     )
-    return {"id": name, "kind": "code", "prompt": prompt, "cases": cases}
+    return {"id": name, "kind": "code", "prompt": prompt, "cases": cases + EXTRA.get(name, [])}
 
 
 def qa(name, question, answer):
     prompt = f"{question}\n\nWork it out, then end with one line in exactly this form:\nANSWER: <number>"
-    return {"id": name, "kind": "qa", "prompt": prompt, "answer": answer, "tol": 0.01}
+    return {"id": name, "kind": "qa", "prompt": prompt, "answer": answer, "tol": 0 if isinstance(answer, int) else 0.01}
 
 
 CODE = [

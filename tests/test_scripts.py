@@ -51,5 +51,31 @@ def test_a_template_without_a_default_level_is_an_error(tmp_path):
     assert not (tmp_path / "out" / "plain-low").exists(), "a failed copy must not be left behind"
 
 
+def test_symlinked_models_are_left_alone(gguf, tmp_path):
+    real = (gguf / "Q4-00001-of-00002.gguf").rename(tmp_path / "blob")
+    (gguf / "Q4-00001-of-00002.gguf").symlink_to(real)
+    link = tmp_path / "link"
+    link.symlink_to(gguf)
+    before = real.read_bytes()
+    effort_copy.copy(link, "low", tmp_path / "out")
+    assert real.read_bytes() == before
+    assert sorted(p.name for p in gguf.iterdir()) == ["Q4-00001-of-00002.gguf", "Q4-00002-of-00002.gguf"]
+
+
+@pytest.mark.parametrize("level,why", [("medium", "does not fit"), ("lwo", "low, medium, high or xhigh")])
+def test_a_level_that_cannot_work_leaves_nothing_behind(gguf, tmp_path, level, why):
+    with pytest.raises(SystemExit, match=why):
+        effort_copy.copy(gguf, level, tmp_path / "out")
+    assert not list((tmp_path / "out").glob("*"))
+
+
+def test_an_existing_copy_is_not_touched(gguf, tmp_path):
+    out = effort_copy.copy(gguf, "low", tmp_path / "out")
+    names = sorted(out.iterdir())
+    with pytest.raises(SystemExit, match="already exists"):
+        effort_copy.copy(gguf, "low", tmp_path / "out")
+    assert sorted(out.iterdir()) == names
+
+
 def test_results_page_matches_the_saved_answers():
     assert results_table.tables() in results_table.DOC.read_text(), "run: python3 -m scripts.results_table"

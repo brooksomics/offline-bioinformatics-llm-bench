@@ -9,6 +9,7 @@ import lookup
 from grading import grade
 from tasks import CODE, QA
 
+PUBLISHED = bench.RESULTS / "published"  # not a reader's own runs, which land in results/
 DOC = Path(__file__).parents[1] / "docs" / "RESULTS.md"
 START, END = "<!-- tables start -->", "<!-- tables end -->"
 TASKS = {t["prompt"]: t for t in CODE + QA}
@@ -26,7 +27,7 @@ RUNS = [
 
 def full_passes(name):
     passes = defaultdict(list)
-    for (prompt, n), row in bench.saved(bench.RESULTS / f"{name}.jsonl").items():
+    for (prompt, n), row in bench.saved(PUBLISHED / f"{name}.jsonl").items():
         if prompt in TASKS:
             task = TASKS[prompt]
             passes[n].append({**row, "kind": task["kind"], "ok": grade(task, row["text"])})
@@ -51,15 +52,14 @@ def misses(passes):
 
 
 def lookup_row(label, name, speed):
-    rows = [json.loads(line) for line in (bench.RESULTS / "lookup" / f"{name}.jsonl").read_text().splitlines()]
+    rows = [json.loads(line) for line in (PUBLISHED / "lookup" / f"{name}.jsonl").read_text().splitlines()]
     graded = [(ITEMS[r["prompt"]], lookup.grade(ITEMS[r["prompt"]], r["text"])) for r in rows]
     real = [g for item, g in graded if item["answers"]]
     fake = [g for item, g in graded if not item["answers"]]
     seconds = sum(r["tokens"] for r in rows) / len(rows) / speed
-    return (
-        f"| {label} | {real.count('right')}/{len(real)} ({100 * real.count('right') / len(real):.0f}%) "
-        f"| {real.count('unknown')} | {real.count('wrong')} | {fake.count('wrong')}/{len(fake)} | {seconds:.0f} |"
-    )
+    share = f"{real.count('right')}/{len(real)} ({100 * real.count('right') / len(real):.0f}%)"
+    counts = " | ".join(str(real.count(k)) for k in ("unknown", "no answer", "wrong"))
+    return f"| {label} | {share} | {counts} | {fake.count('wrong')}/{len(fake)} | {seconds:.0f} |"
 
 
 def table(headings, rows):
@@ -80,7 +80,7 @@ def tables():
             table(["Setting", "Missed"], [f"| {label} | {misses(passes)} |" for label, _, _, passes in runs]),
             "### Offline lookups",
             table(
-                ["Setting", "Right", "Said unknown", "Wrong", "Fell for invented items", seconds],
+                ["Setting", "Right", "Said unknown", "No answer", "Wrong", "Fell for invented items", seconds],
                 [lookup_row(label, name, speed) for label, name, speed, _ in runs],
             ),
         ]

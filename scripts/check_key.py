@@ -2,6 +2,7 @@
 
 import functools
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -16,7 +17,9 @@ def run(*cmd):
 
 
 def report(name, pairs):
-    print(f"{name}: {len(pairs)} compared, {sum(a != b for a, b in pairs)} differ")
+    differ = sum(a != b for a, b in pairs)
+    print(f"{name}: {len(pairs)} compared, {differ} differ")
+    return differ
 
 
 def bcftools_norm(work):
@@ -55,11 +58,13 @@ def brute_affine(a, b, params):
     return go(0, 0, "M")
 
 
-if __name__ == "__main__":
+def main():
     with tempfile.TemporaryDirectory() as tmp:
-        report("normalize_variant vs bcftools norm", bcftools_norm(Path(tmp)))
-    report("bh_adjust vs R p.adjust", r_p_adjust())
-    report(
-        "affine_score vs plain recursion",
-        [(brute_affine(*c), reference.affine_score(*c)) for c in CASES["affine_score"]],
-    )
+        differ = report("normalize_variant vs bcftools norm", bcftools_norm(Path(tmp)))
+    differ += report("bh_adjust vs R p.adjust", r_p_adjust())
+    affine = [(brute_affine(*c), reference.affine_score(*c)) for c in CASES["affine_score"]]
+    return differ + report("affine_score vs plain recursion", affine)
+
+
+if __name__ == "__main__":
+    sys.exit(bool(main()))
