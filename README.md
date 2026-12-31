@@ -44,7 +44,9 @@ Fixed before any model was scored:
 ## Two traps
 
 **The effort setting may do nothing.** Add `@low`, `@medium` or `@high` to a model's name to set its reasoning effort. LM
-Studio 0.4.32 accepted that for both models here and ignored it. With the model loaded, check:
+Studio reads the levels a model supports from a definition that comes with its own catalog entry, and weights downloaded
+straight from Hugging Face may not have one. LM Studio 0.4.32 then answers at the default level and notes the problem only
+in its server log. That happened to both models here. With the model loaded, check:
 
 ```bash
 python3 -m scripts.effort_check <model>   # same hash = same setting
