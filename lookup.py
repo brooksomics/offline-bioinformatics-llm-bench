@@ -4,8 +4,8 @@ Sources, checked 2026-12-30: Ensembl REST (GRCh38), UniProt, hts-specs, UCSC for
 samtools, bedtools, bwa, minimap2 and STAR manuals. Invented items were confirmed absent from them.
 """
 
+import argparse
 import re
-import sys
 from argparse import Namespace
 
 import bench
@@ -67,10 +67,15 @@ ITEMS += [{"id": f"fake{i}", "kind": "qa", "prompt": ASK.format(q), "answers": [
 
 def grade(item, text):
     found = re.findall(r"ANSWER:[\s*`]*([^\n]*)", text)
-    got = re.sub(r"\(.*|amino acids|^chromosome", "", found[-1].replace("\u2212", "-")) if found else ""
+    bare = text.strip() if text.strip().upper() == "UNKNOWN" else ""
+    got = found[-1].replace("\u2212", "-") if found else bare
+    got = re.sub(r"\(.*|\b(amino acids|aa|strand)\b|^chromosome", "", got, flags=re.I)
     got = re.sub(r"[*`\s,]", "", got)
-    if not got or "unknown" in got.lower():  # no answer misleads nobody
+    if not got:
+        return "no answer"
+    if re.search("unknown|notexist", got, re.I):
         return "unknown" if item["answers"] else "right"
+    got = {"plus": "+", "minus": "-"}.get(got.lower().rstrip("."), got)
     got = re.sub(r"^chr", "", got)
     forms = {got, got.rstrip("."), got.lstrip("-"), got.rstrip(".").lstrip("-")}
     return "right" if forms & set(item["answers"]) else "wrong"
@@ -88,7 +93,10 @@ def report(model, tok_s, rows):
     )
 
 
-def main(models):
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("models", nargs="+", help="names from `lms ls`")
+    models = ap.parse_args(argv).models
     # Reuse the main runner (saving, resuming, retries) with these questions and a separate folder.
     bench.CODE, bench.QA, bench.RESULTS = [], ITEMS, bench.RESULTS / "lookup"
     bench.RESULTS.parent.mkdir(exist_ok=True)
@@ -103,4 +111,4 @@ def main(models):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    main()

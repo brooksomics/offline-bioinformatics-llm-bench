@@ -1,4 +1,7 @@
-"""Show how each failed coding answer differs from the key: python3 -m scripts.explain_misses results/<model>.jsonl"""
+"""Show how each failed coding answer differs from the key.
+
+Usage: python3 -m scripts.explain_misses results/published/<model>.jsonl
+"""
 
 import json
 import sys

@@ -5,7 +5,7 @@ repos:
     hooks:
       - id: trailing-whitespace
       - id: end-of-file-fixer
-        exclude: ^results/  # model answers, byte-for-byte as scored
+        exclude: ^results/published/  # model answers, byte-for-byte as scored
       - id: check-toml
       - id: check-json
       - id: check-added-large-files
