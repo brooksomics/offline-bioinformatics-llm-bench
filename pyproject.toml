@@ -1,0 +1,31 @@
+[project]
+name = "offline-bioinformatics-llm-bench"
+version = "0.1.0"
+description = "Score local LLMs on bioinformatics coding, reasoning and offline lookups with known answers"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.16.7",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--cov=. --cov-report=term-missing"
+
+[tool.coverage.run]
+# These need a loaded model, or bcftools and R. check_key is run by hand when the key changes.
+omit = ["tests/*", "scripts/effort_check.py", "scripts/check_key.py", "scripts/explain_misses.py"]
