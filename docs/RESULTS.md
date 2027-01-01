@@ -14,8 +14,8 @@ Run on 30 and 31 December 2026 on a MacBook Pro (M4 Pro, 48 GB) with LM Studio 0
 | Muse Glimmer 1.5, low | 93 | 92, 96, 91 | 29/30 | 32/36 | 51 |
 | Muse Glimmer 1.5, default (xhigh) | 81 | 77, 86 | 15/20 | 21/24 | 347 |
 | Qwen4-35B-A3B, xhigh | 83 | 90, 70, 90 | 20/30 | 36/36 | 129 |
-| Qwen4-35B-A3B, default (high) | 78 | 75, 85, 77, 75 | 24/40 | 46/48 | 112 |
-| Qwen4-35B-A3B, low | 75 | 75 | 5/10 | 12/12 | 53 |
+| Qwen4-35B-A3B, default (high) | 84 | 75, 85, 90, 85 | 27/40 | 48/48 | 132 |
+| Qwen4-35B-A3B, low | 75 | 75 | 5/10 | 12/12 | 49 |
 
 What each setting missed (* = cut off at the token limit):
 
@@ -25,8 +25,8 @@ What each setting missed (* = cut off at the token limit):
 | Muse Glimmer 1.5, low | overlap x2, hypergeom x1, affine_score x1, schedule x1 |
 | Muse Glimmer 1.5, default (xhigh) | normalize_variant* x2, hwe_exact* x2, schedule* x2, cigar_to_bed x1, hypergeom* x1 |
 | Qwen4-35B-A3B, xhigh | normalize_variant* x3, genomic_to_cds x2, liftover x2, cigar_to_bed x1, longest_orf x1, introns x1 |
-| Qwen4-35B-A3B, default (high) | normalize_variant* x4, introns x3, affine_score x3, hwe_exact* x2, cigar_to_bed x1, liftover x1, hypergeom* x1, schedule* x1, affine_score* x1, liftover* x1 |
-| Qwen4-35B-A3B, low | cigar_to_bed x1, longest_orf x1, affine_score x1, normalize_variant* x1, hwe_exact x1 |
+| Qwen4-35B-A3B, default (high) | normalize_variant* x4, introns x3, affine_score x3, liftover x2, cigar_to_bed x1 |
+| Qwen4-35B-A3B, low | cigar_to_bed x1, longest_orf x1, affine_score x1, normalize_variant x1, hwe_exact x1 |
 
 ### Offline lookups
 
@@ -42,13 +42,16 @@ What each setting missed (* = cut off at the token limit):
 <!-- tables end -->
 
 Seconds per answer is an estimate for one question at a time: average tokens written / speed (Muse 14 tokens per second,
-Qwen4 40, from the run logs). Both models were allowed about 14 minutes per answer: 12,000 tokens for Muse, 36,000 for
+Qwen4 40, from the run logs, on a Mac doing little else). Both models were allowed about 14 minutes per answer: 12,000 tokens for Muse, 36,000 for
 Qwen4. "No answer" means the reply was cut off or left out the answer line.
 
 | | Muse Glimmer 1.5 (MLX, 4-bit) | Qwen4-35B-A3B (GGUF, UD-Q4_K_XL) |
 |---|---|---|
-| Memory while running | about 19 GB | about 27 GB |
+| Memory added while answering | about 17 GB | about 25 GB |
 | Disk | 17.4 GB | 36.6 GB |
+
+Memory is the middle of three rounds: how much the Mac's wired, app and compressed memory grew from before loading, with a
+16,000-token context.
 
 ## Reference points
 
@@ -68,7 +71,7 @@ Both strong models max out the 22 questions, and so does the local winner. This 
 - `affine_score`: four different bugs, such as leaving the extension cost out of the first gap base.
 - `liftover`: applies a gap before its block instead of after.
 - `genomic_to_cds`: off by one on the minus strand.
-- `normalize_variant`: thinks until it runs out of room, at every effort level.
+- `normalize_variant`: never solved in eight tries. Seven ran out of room and one finished with a wrong answer.
 
 **Muse at its default (xhigh)**
 - Seven of its eight misses were cut off. They were not asked again, because 12,000 tokens is already its 14 minutes. The eighth, `cigar_to_bed`, counts `P` as consuming the reference.
@@ -84,6 +87,7 @@ BED's count-from-0 to GTF's count-from-1.
   12,000 tokens, and if any one question is dropped.
 - **Muse medium over Muse low: close.** Drop the one question about BED and GTF overlap and low lands within 5 points,
   so its speed would win it the pick.
+- **On default settings the pick would be Qwen4.** It scores 84 to Muse's 81 and is more than twice as fast.
 - **Three passes are the same 22 questions three times.** They show that an answer repeats, not that new questions would
   go as well. Even with no misses, the true error rate could be as high as about 13%.
 - **Lookups: 24 facts, so treat the gaps as rough.** Two of the four that Muse medium missed and Qwen4 got were UniProt
@@ -113,7 +117,7 @@ BED's count-from-0 to GTF's count-from-1.
 **31 December 2026**, after a review that set out to break this repo:
 
 - The grader ran each model's own demo code, so two correct Qwen4 answers failed because their demos were wrong. Qwen4's
-  default score went from 75 to 78. No other coding or general grade changed.
+  default score went from 75 to 78. (Retries with more time later took it to 84.) No other coding or general grade changed.
 - Some wrong solutions could have passed. The hidden inputs are now stricter, and whole numbers must match exactly. No
   saved answer had slipped through.
 - Blank lookup replies were counted as admitting ignorance. They have their own column now.
