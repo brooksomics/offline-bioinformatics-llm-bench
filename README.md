@@ -14,8 +14,9 @@ number and can be repeated when new models come out.
 
 **Result, December 2026, on a 48 GB M4 Pro:** Muse-Glimmer-1.5-30B at *medium* effort got all 22 coding and general
 questions right, three times each, in about two minutes per answer. At *low* effort it was a close second and more than
-twice as fast. At its default effort it scored lower, mostly because it hit the 14-minute limit. Qwen4-35B-A3B was ahead
-on lookups. Full tables, bugs and caveats: [docs/RESULTS.md](docs/RESULTS.md).
+twice as fast. At its default effort it scored lower, mostly because it hit the 14-minute limit, and Qwen4-35B-A3B at
+its own default would have won. Qwen4 was ahead on lookups. Full tables, bugs and caveats:
+[docs/RESULTS.md](docs/RESULTS.md).
 
 ## Run
 
